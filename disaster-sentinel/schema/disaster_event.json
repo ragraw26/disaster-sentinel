@@ -1,0 +1,203 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/ragraw26/disaster-sentinel/schema/disaster_event.json",
+  "title": "DisasterEvent",
+  "description": "Common normalized schema for multi-source disaster event data. Normalizes heterogeneous inputs from NWS, USGS, OpenFEMA, and other government data sources into a unified, queryable format suitable for real-time disaster situational awareness.",
+  "type": "object",
+  "required": [
+    "event_id",
+    "source",
+    "event_type",
+    "severity",
+    "county_fips",
+    "county_name",
+    "state",
+    "timestamp_utc",
+    "ingested_at_utc"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "description": "Unique identifier for this event record. Format: {SOURCE}-{YEAR}-{STATE}-{SEQUENCE}",
+      "examples": ["NWS-2024-TX-001", "USGS-2024-NC-042", "FEMA-2024-FL-003"]
+    },
+    "source": {
+      "type": "string",
+      "enum": ["NWS", "USGS", "FEMA", "CALFIRE", "SOCIAL", "UTILITY"],
+      "description": "Originating data source system"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "FLOOD_WARNING",
+        "FLOOD_WATCH",
+        "FLOOD_ADVISORY",
+        "TORNADO_WARNING",
+        "TORNADO_WATCH",
+        "HURRICANE_WARNING",
+        "HURRICANE_WATCH",
+        "FIRE_WARNING",
+        "FIRE_WATCH",
+        "EXTREME_WIND",
+        "WINTER_STORM",
+        "EXCESSIVE_HEAT",
+        "DISASTER_DECLARATION",
+        "STREAM_GAUGE_HIGH",
+        "STREAM_GAUGE_CRITICAL",
+        "INFRASTRUCTURE_ALERT"
+      ],
+      "description": "Normalized event type regardless of source-specific terminology"
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["EXTREME", "SEVERE", "MODERATE", "MINOR", "UNKNOWN"],
+      "description": "Normalized severity level mapped from source-specific classifications"
+    },
+    "county_fips": {
+      "type": "string",
+      "pattern": "^[0-9]{5}$",
+      "description": "5-digit FIPS county code. Primary geographic key for joining across sources.",
+      "examples": ["48201", "37021", "06037"]
+    },
+    "county_name": {
+      "type": "string",
+      "description": "Human-readable county name",
+      "examples": ["Harris County", "Buncombe County", "Los Angeles County"]
+    },
+    "state": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "Two-letter U.S. state code",
+      "examples": ["TX", "NC", "CA"]
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Event timestamp in UTC ISO 8601 format. For NWS alerts: alert effective time. For USGS: observation time. For FEMA: declaration date."
+    },
+    "expires_utc": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Event expiry timestamp in UTC. Null if not applicable (e.g. FEMA declarations)."
+    },
+    "ingested_at_utc": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when this record was ingested by the pipeline. Used for latency monitoring."
+    },
+    "headline": {
+      "type": "string",
+      "description": "Short human-readable headline describing the event",
+      "examples": ["Flood Warning issued for Harris County until 6 PM CDT"]
+    },
+    "description": {
+      "type": ["string", "null"],
+      "description": "Full event description from source. May be lengthy for NWS alerts."
+    },
+    "parameters": {
+      "type": "object",
+      "description": "Source-specific numeric parameters relevant to the event type. Schema varies by event_type.",
+      "properties": {
+        "gage_height_ft": {
+          "type": ["number", "null"],
+          "description": "Current stream gage height in feet (USGS events)"
+        },
+        "flood_stage_ft": {
+          "type": ["number", "null"],
+          "description": "Official flood stage for this gage location in feet (USGS events)"
+        },
+        "exceedance_pct": {
+          "type": ["number", "null"],
+          "description": "Percentage above flood stage. Positive = above flood stage.",
+          "examples": [47.3, -12.1, 0.0]
+        },
+        "wind_speed_mph": {
+          "type": ["number", "null"],
+          "description": "Maximum sustained wind speed in mph (NWS events)"
+        },
+        "rainfall_inches": {
+          "type": ["number", "null"],
+          "description": "Observed or forecast rainfall in inches"
+        },
+        "fire_acres": {
+          "type": ["number", "null"],
+          "description": "Estimated fire perimeter in acres (CAL FIRE events)"
+        },
+        "disaster_number": {
+          "type": ["string", "null"],
+          "description": "FEMA disaster declaration number (FEMA events)",
+          "examples": ["DR-4784", "EM-3583"]
+        },
+        "declaration_type": {
+          "type": ["string", "null"],
+          "enum": ["Major Disaster", "Emergency", "Fire Management Assistance", null],
+          "description": "FEMA declaration type (FEMA events)"
+        }
+      },
+      "additionalProperties": true
+    },
+    "risk_score": {
+      "type": ["number", "null"],
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "description": "Composite risk score computed by the flood_risk_scorer model. Null until scoring DAG runs."
+    },
+    "risk_level": {
+      "type": ["string", "null"],
+      "enum": ["CRITICAL", "HIGH", "MODERATE", "LOW", "MINIMAL", null],
+      "description": "Human-readable risk level derived from risk_score thresholds."
+    },
+    "alert_generated": {
+      "type": "boolean",
+      "default": false,
+      "description": "True if the alert_generator has produced public alerts for this event."
+    },
+    "alert_languages": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["en", "es", "zh", "vi", "ko", "tl"]
+      },
+      "description": "Languages in which public alerts were generated for this event.",
+      "examples": [["en", "es", "zh"]]
+    },
+    "source_raw": {
+      "type": ["object", "null"],
+      "description": "Original raw payload from the source API, preserved for debugging and reprocessing. Not indexed."
+    },
+    "schema_version": {
+      "type": "string",
+      "default": "1.0.0",
+      "description": "Version of this schema used to produce this record."
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "event_id": "NWS-2024-TX-001",
+      "source": "NWS",
+      "event_type": "FLOOD_WARNING",
+      "severity": "SEVERE",
+      "county_fips": "48201",
+      "county_name": "Harris County",
+      "state": "TX",
+      "timestamp_utc": "2024-09-26T14:30:00Z",
+      "expires_utc": "2024-09-26T23:00:00Z",
+      "ingested_at_utc": "2024-09-26T14:32:11Z",
+      "headline": "Flood Warning issued for Harris County until 11 PM CDT",
+      "description": "The National Weather Service in Houston has issued a Flood Warning for Harris County.",
+      "parameters": {
+        "gage_height_ft": 32.4,
+        "flood_stage_ft": 22.0,
+        "exceedance_pct": 47.3,
+        "rainfall_inches": 18.5
+      },
+      "risk_score": 0.87,
+      "risk_level": "HIGH",
+      "alert_generated": true,
+      "alert_languages": ["en", "es", "zh"],
+      "source_raw": null,
+      "schema_version": "1.0.0"
+    }
+  ]
+}

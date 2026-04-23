@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>disaster-sentinel | Real-Time Disaster Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ─── Design System ─────────────────────────────────────────────────────── */
+:root {
+  --bg-base:       #040d12;
+  --bg-panel:      #08161f;
+  --bg-card:       #0d1f2d;
+  --bg-hover:      #122636;
+  --border:        #1a3a4f;
+  --border-bright: #1e4d6b;
+
+  --text-primary:  #e8f4f8;
+  --text-secondary:#7ba8be;
+  --text-dim:      #3d6478;
+  --text-mono:     #52c8e8;
+
+  --critical: #ff2d44;
+  --high:     #ff8c00;
+  --moderate: #f5c518;
+  --low:      #28c76f;
+  --minimal:  #4a9db5;
+
+  --critical-dim: rgba(255,45,68,0.12);
+  --high-dim:     rgba(255,140,0,0.12);
+  --moderate-dim: rgba(245,197,24,0.10);
+  --low-dim:      rgba(40,199,111,0.10);
+
+  --accent:   #00d4ff;
+  --accent-2: #0088cc;
+  --glow:     0 0 20px rgba(0,212,255,0.15);
+
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-body: 'Barlow', sans-serif;
+  --font-cond: 'Barlow Condensed', sans-serif;
+  --radius: 4px;
+  --transition: 0.18s ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow: hidden;
+}
+
+/* Scanline overlay for atmosphere */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ─── Layout ─────────────────────────────────────────────────────────────── */
+.app {
+  display: grid;
+  grid-template-rows: 56px 1fr;
+  height: 100vh;
+}
+
+.main {
+  display: grid;
+  grid-template-columns: 320px 1fr 340px;
+  gap: 0;
+  overflow: hidden;
+}
+
+/* ─── Header ─────────────────────────────────────────────────────────────── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-bright);
+  position: relative;
+  z-index: 100;
+}
+
+header::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.4;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-icon {
+  width: 28px;
+  height: 28px;
+  position: relative;
+}
+
+.logo-icon svg {
+  width: 100%; height: 100%;
+}
+
+.logo-text {
+  font-family: var(--font-cond);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.logo-text span {
+  color: var(--accent);
+}
+
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--low);
+  box-shadow: 0 0 8px var(--low);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+.live-clock {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-mono);
+  letter-spacing: 0.08em;
+}
+
+/* ─── Left Panel — Events Feed ───────────────────────────────────────────── */
+.panel-left {
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.panel-title {
+  font-family: var(--font-cond);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.panel-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+  background: rgba(0,212,255,0.08);
+  border: 1px solid rgba(0,212,255,0.2);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+/* Filter tabs */
+.filter-tabs {
+  display: flex;
+  padding: 8px 10px;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.filter-tab {
+  font-family: var(--font-cond);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-dim);
+  transition: var(--transition);
+}
+
+.filter-tab:hover { color: var(--text-primary); background: var(--bg-hover); }
+.filter-tab.active { color: var(--text-primary); background: var(--bg-hover); border-color: var(--border-bright); }
+.filter-tab[data-level="CRITICAL"].active { color: var(--critical); border-color: var(--critical); background: var(--critical-dim); }
+.filter-tab[data-level="HIGH"].active     { color: var(--high);     border-color: var(--high);     background: var(--high-dim);     }
+.filter-tab[data-level="MODERATE"].active { color: var(--moderate); border-color: var(--moderate); background: var(--moderate-dim); }
+
+.event-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.event-list::-webkit-scrollbar { width: 3px; }
+.event-list::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+.event-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 13px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.event-card::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--border-bright);
+  transition: var(--transition);
+}
+
+.event-card[data-risk="CRITICAL"]::before { background: var(--critical); box-shadow: 0 0 8px var(--critical); }
+.event-card[data-risk="HIGH"]::before     { background: var(--high);     box-shadow: 0 0 8px var(--high);     }
+.event-card[data-risk="MODERATE"]::before { background: var(--moderate); }
+.event-card[data-risk="LOW"]::before      { background: var(--low);      }
+
+.event-card:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-bright);
+  transform: translateX(2px);
+}
+
+.event-card.selected {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+}
+
+.event-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.event-location {
+  font-family: var(--font-cond);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.risk-badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.risk-badge.CRITICAL { background: var(--critical-dim); color: var(--critical); border: 1px solid var(--critical); }
+.risk-badge.HIGH     { background: var(--high-dim);     color: var(--high);     border: 1px solid var(--high);     }
+.risk-badge.MODERATE { background: var(--moderate-dim); color: var(--moderate); border: 1px solid var(--moderate); }
+.risk-badge.LOW      { background: var(--low-dim);      color: var(--low);      border: 1px solid var(--low);      }
+.risk-badge.MINIMAL  { background: rgba(74,157,181,0.1); color: var(--minimal); border: 1px solid var(--minimal); }
+
+.event-headline {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.3;
+  margin-bottom: 7px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.event-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.event-source {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+
+.event-score {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-mono);
+}
+
+.alert-indicator {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  flex-shrink: 0;
+}
+
+/* ─── Center Panel — Map + Detail ───────────────────────────────────────── */
+.panel-center {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Summary stats bar */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+
+.stat-cell {
+  padding: 12px 14px;
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: var(--transition);
+}
+
+.stat-cell:last-child { border-right: none; }
+.stat-cell:hover { background: var(--bg-hover); }
+
+.stat-label {
+  font-family: var(--font-cond);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.stat-value {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.stat-value.critical { color: var(--critical); text-shadow: 0 0 12px var(--critical); }
+.stat-value.high     { color: var(--high);     }
+.stat-value.moderate { color: var(--moderate); }
+.stat-value.alerted  { color: var(--accent);   }
+
+/* Map area */
+.map-container {
+  flex: 1;
+  position: relative;
+  background: var(--bg-base);
+  overflow: hidden;
+}
+
+#map {
+  width: 100%;
+  height: 100%;
+}
+
+/* Map attribution style override */
+.leaflet-control-attribution {
+  background: rgba(4,13,18,0.85) !important;
+  color: var(--text-dim) !important;
+  font-size: 9px !important;
+  border-top: 1px solid var(--border) !important;
+}
+
+.leaflet-control-attribution a { color: var(--text-dim) !important; }
+
+/* Custom map markers */
+.sentinel-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  color: white;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.sentinel-marker:hover { transform: scale(1.3); }
+.sentinel-marker.CRITICAL { background: var(--critical); border-color: rgba(255,45,68,0.5); box-shadow: 0 0 12px var(--critical); animation: pulse-marker 1.5s ease-in-out infinite; }
+.sentinel-marker.HIGH     { background: var(--high);     border-color: rgba(255,140,0,0.5); box-shadow: 0 0 10px var(--high); }
+.sentinel-marker.MODERATE { background: var(--moderate); border-color: rgba(245,197,24,0.5); }
+.sentinel-marker.LOW      { background: var(--low);      border-color: rgba(40,199,111,0.5); }
+
+@keyframes pulse-marker {
+  0%, 100% { box-shadow: 0 0 12px var(--critical); }
+  50%       { box-shadow: 0 0 24px var(--critical), 0 0 40px rgba(255,45,68,0.3); }
+}
+
+/* Event detail overlay */
+.event-detail {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: linear-gradient(0deg, var(--bg-panel) 0%, rgba(8,22,31,0.97) 100%);
+  border-top: 1px solid var(--border-bright);
+  padding: 16px 20px;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 500;
+}
+
+.event-detail.visible { transform: translateY(0); }
+
+.detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.detail-title {
+  font-family: var(--font-cond);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.detail-close {
+  background: none;
+  border: 1px solid var(--border-bright);
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+
+.detail-close:hover { color: var(--text-primary); background: var(--bg-hover); }
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.detail-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.field-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.field-value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-mono);
+}
+
+.detail-explanation {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  padding: 10px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* ─── Right Panel — Alerts Feed ─────────────────────────────────────────── */
+.panel-right {
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lang-tabs {
+  display: flex;
+  padding: 8px 10px;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.lang-tab {
+  flex: 1;
+  font-family: var(--font-cond);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 5px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-dim);
+  text-align: center;
+  transition: var(--transition);
+}
+
+.lang-tab:hover { color: var(--text-primary); border-color: var(--border-bright); }
+.lang-tab.active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(0,212,255,0.08);
+}
+
+.alert-feed {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.alert-feed::-webkit-scrollbar { width: 3px; }
+.alert-feed::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+.alert-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin-bottom: 8px;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.alert-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.alert-location {
+  font-family: var(--font-cond);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.alert-time {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+.alert-format-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+  margin-top: 8px;
+}
+
+.alert-format-label:first-of-type { margin-top: 0; }
+
+.alert-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  padding: 8px 10px;
+  background: rgba(0,0,0,0.2);
+  border-left: 2px solid var(--border-bright);
+  border-radius: 0 3px 3px 0;
+}
+
+.alert-text.sms {
+  border-left-color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.alert-text.social { border-left-color: var(--moderate); }
+.alert-text.briefing { border-left-color: var(--low); font-size: 11px; }
+
+.no-alerts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: center;
+  gap: 8px;
+}
+
+/* ─── Empty / Loading states ─────────────────────────────────────────────── */
+.loading-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.loading-spinner {
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ─── Responsive nudge ───────────────────────────────────────────────────── */
+@media (max-width: 1200px) {
+  .main { grid-template-columns: 280px 1fr 300px; }
+}
+</style>
+
+<!-- Leaflet for the map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- ─── Header ────────────────────────────────────────────────────────── -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="14,2 26,24 2,24" fill="none" stroke="#00d4ff" stroke-width="1.5"/>
+          <polygon points="14,8 21,21 7,21" fill="rgba(0,212,255,0.08)" stroke="#00d4ff" stroke-width="0.8"/>
+          <circle cx="14" cy="17" r="2" fill="#00d4ff"/>
+          <line x1="14" y1="10" x2="14" y2="15" stroke="#00d4ff" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="logo-text">disaster<span>-sentinel</span></div>
+    </div>
+
+    <div class="header-meta">
+      <div class="status-pill">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">CONNECTING</span>
+      </div>
+      <div class="live-clock" id="liveClock">--:--:-- UTC</div>
+    </div>
+  </header>
+
+  <!-- ─── Main Content ──────────────────────────────────────────────────── -->
+  <div class="main">
+
+    <!-- Left Panel: Event Feed -->
+    <div class="panel-left">
+      <div class="panel-header">
+        <span class="panel-title">Active Events</span>
+        <span class="panel-badge" id="eventCount">0</span>
+      </div>
+
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-level="ALL">All</button>
+        <button class="filter-tab" data-level="CRITICAL">CRIT</button>
+        <button class="filter-tab" data-level="HIGH">HIGH</button>
+        <button class="filter-tab" data-level="MODERATE">MOD</button>
+        <button class="filter-tab" data-level="LOW">LOW</button>
+      </div>
+
+      <div class="event-list" id="eventList">
+        <div class="loading-state">
+          <div class="loading-spinner"></div>
+          <span>FETCHING EVENTS</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Panel: Map + Stats -->
+    <div class="panel-center">
+
+      <!-- Stats Bar -->
+      <div class="stats-bar">
+        <div class="stat-cell">
+          <div class="stat-label">Critical</div>
+          <div class="stat-value critical" id="statCritical">—</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">High Risk</div>
+          <div class="stat-value high" id="statHigh">—</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Moderate</div>
+          <div class="stat-value moderate" id="statModerate">—</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Total Active</div>
+          <div class="stat-value" id="statTotal">—</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">Alerts Sent</div>
+          <div class="stat-value alerted" id="statAlerted">—</div>
+        </div>
+      </div>
+
+      <!-- Map -->
+      <div class="map-container">
+        <div id="map"></div>
+
+        <!-- Event Detail Overlay -->
+        <div class="event-detail" id="eventDetail">
+          <div class="detail-header">
+            <div class="detail-title" id="detailTitle"></div>
+            <button class="detail-close" onclick="closeDetail()">✕ CLOSE</button>
+          </div>
+          <div class="detail-grid" id="detailGrid"></div>
+          <div class="detail-explanation" id="detailExplanation"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Multilingual Alerts -->
+    <div class="panel-right">
+      <div class="panel-header">
+        <span class="panel-title">Generated Alerts</span>
+        <span class="panel-badge" id="alertCount">0</span>
+      </div>
+
+      <div class="lang-tabs">
+        <button class="lang-tab active" data-lang="en">EN</button>
+        <button class="lang-tab" data-lang="es">ES</button>
+        <button class="lang-tab" data-lang="zh">中文</button>
+      </div>
+
+      <div class="alert-feed" id="alertFeed">
+        <div class="no-alerts">
+          <span>⬡</span>
+          <span>NO ALERTS GENERATED</span>
+          <span style="color: var(--text-dim); font-size: 10px;">Alerts appear when HIGH or CRITICAL<br>risk events are detected</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .main -->
+</div><!-- end .app -->
+
+<script>
+// ─── State ─────────────────────────────────────────────────────────────────
+const state = {
+  events: [],
+  alerts: [],
+  selectedEventId: null,
+  activeFilter: 'ALL',
+  activeLang: 'en',
+  map: null,
+  markers: {},
+  refreshInterval: null,
+  connected: false,
+};
+
+// ─── API ───────────────────────────────────────────────────────────────────
+const API = window.location.origin;
+
+async function fetchJSON(path) {
+  try {
+    const res = await fetch(`${API}${path}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } catch (e) {
+    console.warn(`API fetch failed: ${path}`, e);
+    return null;
+  }
+}
+
+// ─── Clock ─────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const hh = String(now.getUTCHours()).padStart(2, '0');
+  const mm = String(now.getUTCMinutes()).padStart(2, '0');
+  const ss = String(now.getUTCSeconds()).padStart(2, '0');
+  document.getElementById('liveClock').textContent = `${hh}:${mm}:${ss} UTC`;
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── Map Setup ─────────────────────────────────────────────────────────────
+function initMap() {
+  state.map = L.map('map', {
+    center: [38.5, -96],
+    zoom: 4,
+    zoomControl: true,
+    attributionControl: true,
+  });
+
+  // Dark tile layer — Stadia dark theme
+  L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png', {
+    attribution: '© Stadia Maps © OpenMapTiles © OpenStreetMap',
+    maxZoom: 18,
+  }).addTo(state.map);
+}
+
+// ─── County FIPS → approximate coordinates lookup ─────────────────────────
+// A subset of major counties for map plotting
+// In production this would use a full FIPS geocoding service
+const FIPS_COORDS = {
+  '48201': [29.75, -95.37],  // Harris County TX
+  '37021': [35.56, -82.55],  // Buncombe County NC
+  '06037': [34.05, -118.24], // Los Angeles County CA
+  '22033': [30.45, -91.15],  // East Baton Rouge LA
+  '13121': [33.75, -84.39],  // Fulton County GA
+  '21145': [37.08, -88.60],  // McCracken County KY
+  '29073': [38.20, -91.45],  // Gasconade County MO
+  '28061': [31.40, -88.65],  // Greene County MS
+  '48029': [29.42, -98.49],  // Bexar County TX
+  '42043': [40.26, -76.88],  // Dauphin County PA
+  '41051': [45.52, -122.68], // Multnomah County OR
+  '53033': [47.35, -121.99], // King County WA
+  '13095': [31.58, -84.17],  // Dougherty County GA
+  '05119': [34.74, -92.28],  // Pulaski County AR
+  '17185': [38.40, -87.73],  // Wabash County IL
+};
+
+function getFIPS_LL(fips) {
+  if (FIPS_COORDS[fips]) return FIPS_COORDS[fips];
+  // Rough fallback: use first 2 digits as state-level scatter
+  return null;
+}
+
+// ─── Risk level colors ─────────────────────────────────────────────────────
+const RISK_COLORS = {
+  CRITICAL: '#ff2d44',
+  HIGH:     '#ff8c00',
+  MODERATE: '#f5c518',
+  LOW:      '#28c76f',
+  MINIMAL:  '#4a9db5',
+};
+
+// ─── Render Events ─────────────────────────────────────────────────────────
+function renderEvents() {
+  const list = document.getElementById('eventList');
+  const filtered = state.activeFilter === 'ALL'
+    ? state.events
+    : state.events.filter(e => e.risk_level === state.activeFilter);
+
+  document.getElementById('eventCount').textContent = filtered.length;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="loading-state"><span style="font-size:20px">◎</span><span>NO EVENTS MATCH FILTER</span></div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(event => {
+    const score = event.risk_score != null ? event.risk_score.toFixed(2) : '—';
+    const level = event.risk_level || 'UNKNOWN';
+    const alerted = event.alert_generated
+      ? '<div class="alert-indicator" title="Alert generated"></div>'
+      : '';
+    const selected = event.event_id === state.selectedEventId ? 'selected' : '';
+    const source = event.source || '—';
+    const time = event.timestamp_utc ? event.timestamp_utc.substring(0, 16).replace('T', ' ') : '—';
+
+    return `
+      <div class="event-card ${selected}" data-risk="${level}" data-id="${event.event_id}"
+           onclick="selectEvent('${event.event_id}')">
+        <div class="event-card-top">
+          <div class="event-location">${event.county_name || '—'}, ${event.state || ''}</div>
+          <span class="risk-badge ${level}">${level}</span>
+        </div>
+        <div class="event-headline">${event.headline || 'No headline'}</div>
+        <div class="event-meta">
+          <span class="event-source">${source} · ${event.event_type || '—'}</span>
+          <span class="event-score">${score}</span>
+          ${alerted}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ─── Update Map Markers ────────────────────────────────────────────────────
+function updateMapMarkers() {
+  // Remove old markers
+  Object.values(state.markers).forEach(m => state.map.removeLayer(m));
+  state.markers = {};
+
+  state.events.forEach(event => {
+    const ll = getFIPS_LL(event.county_fips);
+    if (!ll) return;
+
+    const level = event.risk_level || 'MINIMAL';
+    const color = RISK_COLORS[level] || RISK_COLORS.MINIMAL;
+    const size = level === 'CRITICAL' ? 18 : level === 'HIGH' ? 14 : 10;
+
+    const icon = L.divIcon({
+      className: '',
+      html: `<div class="sentinel-marker ${level}" style="width:${size}px;height:${size}px;background:${color};"></div>`,
+      iconSize: [size, size],
+      iconAnchor: [size/2, size/2],
+    });
+
+    const marker = L.marker(ll, { icon })
+      .bindPopup(`
+        <div style="font-family:'Barlow Condensed',sans-serif; min-width:180px;">
+          <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${event.county_name}, ${event.state}</div>
+          <div style="font-size:11px;color:#888;margin-bottom:6px;">${event.event_type}</div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;">
+            <span>Risk: <strong style="color:${color}">${level}</strong></span>
+            <span>Score: ${event.risk_score != null ? event.risk_score.toFixed(2) : '—'}</span>
+          </div>
+          <div style="margin-top:8px;font-size:11px;color:#aaa;">${event.headline || ''}</div>
+          <div style="margin-top:8px;">
+            <a href="#" onclick="selectEvent('${event.event_id}');return false;"
+               style="font-size:11px;color:#00d4ff;">View detail →</a>
+          </div>
+        </div>
+      `)
+      .addTo(state.map);
+
+    state.markers[event.event_id] = marker;
+  });
+}
+
+// ─── Select Event ──────────────────────────────────────────────────────────
+async function selectEvent(eventId) {
+  state.selectedEventId = eventId;
+  renderEvents();
+
+  // Scroll and fly to marker
+  const marker = state.markers[eventId];
+  if (marker) {
+    state.map.flyTo(marker.getLatLng(), 7, { duration: 1.0 });
+    marker.openPopup();
+  }
+
+  // Fetch full detail
+  const detail = await fetchJSON(`/api/events/${eventId}`);
+  if (!detail) return;
+
+  showDetail(detail);
+}
+
+function showDetail(event) {
+  const level = event.risk_level || 'UNKNOWN';
+  const color = RISK_COLORS[level] || '#4a9db5';
+  const params = event.parameters || {};
+
+  document.getElementById('detailTitle').innerHTML =
+    `<span style="color:${color}">[${level}]</span> ${event.county_name}, ${event.state}`;
+
+  const fields = [
+    { label: 'SOURCE',      value: event.source },
+    { label: 'EVENT TYPE',  value: (event.event_type || '').replace(/_/g,' ') },
+    { label: 'RISK SCORE',  value: event.risk_score != null ? event.risk_score.toFixed(4) : '—' },
+    { label: 'GAGE HEIGHT', value: params.gage_height_ft != null ? `${params.gage_height_ft} ft` : '—' },
+    { label: 'FLOOD STAGE', value: params.flood_stage_ft != null ? `${params.flood_stage_ft} ft` : '—' },
+    { label: 'EXCEEDANCE',  value: params.exceedance_pct != null ? `${params.exceedance_pct.toFixed(1)}%` : '—' },
+  ];
+
+  document.getElementById('detailGrid').innerHTML = fields.map(f => `
+    <div class="detail-field">
+      <div class="field-label">${f.label}</div>
+      <div class="field-value">${f.value}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('detailExplanation').textContent =
+    event.headline || 'No additional detail available.';
+
+  document.getElementById('eventDetail').classList.add('visible');
+}
+
+function closeDetail() {
+  document.getElementById('eventDetail').classList.remove('visible');
+  state.selectedEventId = null;
+  renderEvents();
+}
+
+// ─── Render Alerts ─────────────────────────────────────────────────────────
+function renderAlerts() {
+  const feed = document.getElementById('alertFeed');
+  const lang = state.activeLang;
+
+  document.getElementById('alertCount').textContent = state.alerts.length;
+
+  if (state.alerts.length === 0) {
+    feed.innerHTML = `
+      <div class="no-alerts">
+        <span>⬡</span>
+        <span>NO ALERTS GENERATED</span>
+        <span style="color:var(--text-dim);font-size:10px;">
+          Alerts appear when HIGH or CRITICAL<br>risk events are detected
+        </span>
+      </div>`;
+    return;
+  }
+
+  feed.innerHTML = state.alerts.map(alert => {
+    const alerts = alert.alerts || {};
+    const langAlerts = alerts[lang] || {};
+    const time = alert.generated_at_utc ? alert.generated_at_utc.substring(11, 16) + ' UTC' : '';
+    const level = alert.risk_level || 'HIGH';
+    const color = RISK_COLORS[level] || '#ff8c00';
+
+    return `
+      <div class="alert-card">
+        <div class="alert-card-header">
+          <div class="alert-location">
+            <span class="risk-badge ${level}" style="margin-right:6px;">${level}</span>
+            ${alert.county_name || '—'}, ${alert.state || ''}
+          </div>
+          <div class="alert-time">${time}</div>
+        </div>
+
+        ${langAlerts.sms ? `
+          <div class="alert-format-label">SMS (${langAlerts.sms.length} chars)</div>
+          <div class="alert-text sms">${escHtml(langAlerts.sms)}</div>
+        ` : ''}
+
+        ${langAlerts.social ? `
+          <div class="alert-format-label">Social Media</div>
+          <div class="alert-text social">${escHtml(langAlerts.social)}</div>
+        ` : ''}
+
+        ${langAlerts.briefing ? `
+          <div class="alert-format-label">Agency Briefing</div>
+          <div class="alert-text briefing">${escHtml(langAlerts.briefing)}</div>
+        ` : ''}
+      </div>`;
+  }).join('');
+}
+
+function escHtml(str) {
+  if (!str) return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ─── Update Summary Stats ──────────────────────────────────────────────────
+function updateStats(summary) {
+  if (!summary) return;
+  document.getElementById('statCritical').textContent = summary.critical ?? '—';
+  document.getElementById('statHigh').textContent     = summary.high ?? '—';
+  document.getElementById('statModerate').textContent = summary.moderate ?? '—';
+  document.getElementById('statTotal').textContent    = summary.total ?? '—';
+  document.getElementById('statAlerted').textContent  = summary.alerted ?? '—';
+}
+
+// ─── Data Refresh ──────────────────────────────────────────────────────────
+async function refresh() {
+  const [eventsData, alertsData, summary] = await Promise.all([
+    fetchJSON('/api/events?limit=150'),
+    fetchJSON('/api/alerts?limit=30'),
+    fetchJSON('/api/summary'),
+  ]);
+
+  if (eventsData) {
+    state.events = eventsData.events || [];
+    state.connected = true;
+    document.getElementById('statusDot').style.background = 'var(--low)';
+    document.getElementById('statusText').textContent = 'LIVE';
+  }
+
+  if (alertsData) {
+    state.alerts = alertsData.alerts || [];
+  }
+
+  updateStats(summary);
+  renderEvents();
+  updateMapMarkers();
+  renderAlerts();
+}
+
+// ─── Event Listeners ────────────────────────────────────────────────────────
+document.querySelectorAll('.filter-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    state.activeFilter = tab.dataset.level;
+    renderEvents();
+  });
+});
+
+document.querySelectorAll('.lang-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.lang-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    state.activeLang = tab.dataset.lang;
+    renderAlerts();
+  });
+});
+
+// ─── Boot ──────────────────────────────────────────────────────────────────
+initMap();
+refresh();
+// Auto-refresh every 60 seconds
+setInterval(refresh, 60000);
+</script>
+</body>
+</html>

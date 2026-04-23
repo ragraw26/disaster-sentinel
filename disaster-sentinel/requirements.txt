@@ -1,0 +1,59 @@
+# disaster-sentinel — Python Dependencies
+# =========================================
+# Install with: pip install -r requirements.txt
+#
+# For local development outside Docker:
+#   python -m venv venv
+#   source venv/bin/activate  (Mac/Linux) or venv\Scripts\activate (Windows)
+#   pip install -r requirements.txt
+
+# ─── Apache Airflow ───────────────────────────────────────────────────────────
+apache-airflow==2.8.1
+apache-airflow-providers-postgres==5.10.0
+apache-airflow-providers-http==4.8.0
+
+# ─── HTTP and API clients ────────────────────────────────────────────────────
+requests==2.31.0
+urllib3==2.1.0
+
+# ─── Database ────────────────────────────────────────────────────────────────
+psycopg2-binary==2.9.9
+SQLAlchemy==1.4.52
+
+# ─── Data processing ─────────────────────────────────────────────────────────
+pandas==2.1.4
+numpy==1.26.3
+
+# ─── Machine learning (risk scorer) ──────────────────────────────────────────
+scikit-learn==1.4.0
+joblib==1.3.2
+
+# ─── LLM API (alert generator) ───────────────────────────────────────────────
+anthropic==0.34.0
+
+# ─── Geospatial (for historical analysis notebook) ───────────────────────────
+folium==0.15.1
+geopandas==0.14.2
+Shapely==2.0.3
+
+# ─── Visualization ───────────────────────────────────────────────────────────
+matplotlib==3.8.2
+seaborn==0.13.1
+plotly==5.18.0
+
+# ─── Jupyter notebook ────────────────────────────────────────────────────────
+jupyter==1.0.0
+notebook==7.0.7
+ipykernel==6.29.0
+
+# ─── JSON Schema validation ───────────────────────────────────────────────────
+jsonschema==4.21.1
+
+# ─── Testing ─────────────────────────────────────────────────────────────────
+pytest==7.4.4
+pytest-cov==4.1.0
+
+# ─── Utilities ────────────────────────────────────────────────────────────────
+python-dotenv==1.0.0
+PyYAML==6.0.1
+tqdm==4.66.1

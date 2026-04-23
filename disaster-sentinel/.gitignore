@@ -1,0 +1,51 @@
+# disaster-sentinel — .gitignore
+
+# ─── Secrets — NEVER commit these ────────────────────────────────────────────
+.env
+*.key
+*.pem
+secrets/
+
+# ─── Airflow ─────────────────────────────────────────────────────────────────
+logs/
+plugins/
+airflow.db
+airflow.cfg
+webserver_config.py
+standalone_admin_password.txt
+
+# ─── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.venv/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ─── Jupyter ─────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# ─── Data files (keep sample_outputs, ignore large raw data) ─────────────────
+data/raw/
+data/processed/
+*.csv
+*.parquet
+!data/sample_outputs/
+
+# ─── OS and IDE ───────────────────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+Thumbs.db
+
+# ─── Docker ──────────────────────────────────────────────────────────────────
+docker-compose.override.yml

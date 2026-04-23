@@ -1,0 +1,232 @@
+# disaster-sentinel — Local Development Environment
+# ===================================================
+# Spins up Apache Airflow 2.8 + PostgreSQL for local pipeline development.
+#
+# Usage:
+#   1. Copy .env.example to .env and fill in your API key
+#   2. Run: docker-compose up -d
+#   3. Open Airflow UI at http://localhost:8080 (user: airflow / pass: airflow)
+#   4. Enable DAGs in order: ingest_nws → ingest_usgs → ingest_fema → risk_and_alert
+#
+# Author: Rajat Agrawal
+# Project: disaster-sentinel
+
+version: '3.8'
+
+# ─── Shared environment variables for all Airflow services ───────────────────
+x-airflow-common: &airflow-common
+  image: apache/airflow:2.8.1-python3.11
+  environment: &airflow-common-env
+    # Core Airflow config
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CORE__FERNET_KEY: 'ZmDfcTF7_60GrrY167zsiPd67pEvs0aGOv2oasOM1Pg='
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: 60
+    AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG: 1
+
+    # Webserver config
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: 'true'
+    AIRFLOW__WEBSERVER__SECRET_KEY: 'disaster-sentinel-dev-secret-key'
+
+    # Scheduler config
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
+    AIRFLOW__SCHEDULER__MIN_FILE_PROCESS_INTERVAL: 30
+
+    # Logging
+    AIRFLOW__LOGGING__LOGGING_LEVEL: INFO
+    PYTHONPATH: /opt/airflow
+
+    # disaster-sentinel database connection (separate from Airflow metadata DB)
+    AIRFLOW_CONN_DISASTER_SENTINEL_DB: postgresql+psycopg2://sentinel:sentinel@postgres/disaster_sentinel
+
+    # LLM API key for alert generation (Component 3)
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+
+    # Pipeline configuration
+    DISASTER_SENTINEL_ENV: development
+    DISASTER_SENTINEL_ALERT_THRESHOLD: HIGH
+    DISASTER_SENTINEL_SCORE_BATCH_SIZE: '100'
+    DISASTER_SENTINEL_ALERT_BATCH_SIZE: '10'
+
+  volumes:
+    # Mount local DAGs, models, and alerts so changes reflect immediately
+    - ./dags:/opt/airflow/dags
+    - ./models:/opt/airflow/models
+    - ./alerts:/opt/airflow/alerts
+    - ./schema:/opt/airflow/schema
+    - ./logs:/opt/airflow/logs
+    - ./plugins:/opt/airflow/plugins
+    - ./data:/opt/airflow/data
+
+  user: "${AIRFLOW_UID:-50000}:0"
+
+  depends_on: &airflow-common-depends-on
+    postgres:
+      condition: service_healthy
+
+# ─── Services ─────────────────────────────────────────────────────────────────
+services:
+
+  # ── PostgreSQL ──────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: disaster-sentinel-postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+      # disaster-sentinel pipeline data lives in a separate database
+      POSTGRES_MULTIPLE_DATABASES: airflow,disaster_sentinel
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-db-volume:/var/lib/postgresql/data
+      - ./docker/init-multiple-databases.sh:/docker-entrypoint-initdb.d/init-multiple-databases.sh
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    networks:
+      - disaster-sentinel-net
+
+  # ── Airflow Init ─────────────────────────────────────────────────────────────
+  # Runs once on first startup to initialize the Airflow metadata database
+  # and create the default admin user.
+  airflow-init:
+    <<: *airflow-common
+    container_name: disaster-sentinel-airflow-init
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        mkdir -p /opt/airflow/logs /opt/airflow/plugins /opt/airflow/data/sample_outputs
+        airflow db migrate
+        airflow users create \
+          --username airflow \
+          --firstname Disaster \
+          --lastname Sentinel \
+          --role Admin \
+          --email admin@disaster-sentinel.local \
+          --password airflow
+        # Create the disaster_sentinel Postgres connection in Airflow
+        airflow connections add disaster_sentinel_db \
+          --conn-type postgres \
+          --conn-host postgres \
+          --conn-login sentinel \
+          --conn-password sentinel \
+          --conn-schema disaster_sentinel \
+          --conn-port 5432 \
+          || echo "Connection already exists — skipping"
+        echo "Airflow initialization complete."
+    environment:
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: 'true'
+      _AIRFLOW_WWW_USER_CREATE: 'true'
+    user: "0:0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - disaster-sentinel-net
+
+  # ── Airflow Webserver ────────────────────────────────────────────────────────
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: disaster-sentinel-webserver
+    command: webserver
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+    networks:
+      - disaster-sentinel-net
+
+  # ── Airflow Scheduler ────────────────────────────────────────────────────────
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: disaster-sentinel-scheduler
+    command: scheduler
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8974/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+    networks:
+      - disaster-sentinel-net
+
+  # ── disaster-sentinel Dashboard ─────────────────────────────────────────────
+  # FastAPI backend + HTML dashboard
+  # Access at: http://localhost:8000
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    container_name: disaster-sentinel-dashboard
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: disaster_sentinel
+      DB_USER: sentinel
+      DB_PASSWORD: sentinel
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./api:/app/api_src
+      - ./dashboard/static:/app/static
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - disaster-sentinel-net
+
+  # ── pgAdmin (optional — comment out if not needed) ───────────────────────────
+  # Useful for inspecting disaster_events and alert_log tables visually
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: disaster-sentinel-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@disaster-sentinel.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin-volume:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - disaster-sentinel-net
+
+# ─── Volumes ──────────────────────────────────────────────────────────────────
+volumes:
+  postgres-db-volume:
+    driver: local
+  pgadmin-volume:
+    driver: local
+
+# ─── Networks ─────────────────────────────────────────────────────────────────
+networks:
+  disaster-sentinel-net:
+    driver: bridge
