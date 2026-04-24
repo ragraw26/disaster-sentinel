@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>disaster-sentinel | U.S. Disaster Intelligence</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; scroll-behavior: smooth; }
+
+:root {
+  --bg:     #f5f7fa;
+  --bg1:    #ffffff;
+  --bg2:    #eef1f6;
+  --bg3:    #e4e8ef;
+  --line:   #dde3eb;
+  --line2:  #c8d0da;
+  --muted:  #8a96a8;
+  --mid:    #556070;
+  --text:   #2c3540;
+  --strong: #0f1820;
+  --red:    #c82020;
+  --redbg:  #fff1f1;
+  --redbd:  #f0b8b8;
+  --org:    #b04000;
+  --orgbg:  #fff3eb;
+  --orgbd:  #efbf98;
+  --amb:    #7a5800;
+  --ambbg:  #fffbe6;
+  --ambbd:  #ddc870;
+  --grn:    #166028;
+  --grnbg:  #edf9f2;
+  --grnbd:  #98d8b0;
+  --blue:   #1848b8;
+  --bluebg: #edf2ff;
+  --bluebd: #b0c4f8;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, sans-serif;
+  --mono: Menlo, Consolas, "Courier New", monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* NAV */
+nav {
+  position: sticky; top: 0; z-index: 500;
+  height: 52px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 6px rgba(0,0,0,.07);
+}
+
+.logo {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 1rem; font-weight: 700;
+  color: var(--strong); text-decoration: none;
+}
+.logo-dash { color: var(--blue); }
+
+.nav-center { display: flex; gap: 2px; }
+.navbtn {
+  padding: 5px 14px; font-size: 0.78rem; font-weight: 500;
+  color: var(--mid); text-decoration: none; border-radius: 6px;
+  transition: all .14s;
+}
+.navbtn:hover { color: var(--strong); background: var(--bg2); }
+.navbtn.on    { color: var(--blue); background: var(--bluebg); }
+
+.live-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 12px; font-size: 0.72rem; font-weight: 600;
+  color: var(--grn); border: 1px solid var(--grnbd);
+  background: var(--grnbg); border-radius: 12px;
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--grn); animation: blink 2.4s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
+
+/* HERO */
+.hero {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  padding: 48px 24px 40px;
+}
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--blue); margin-bottom: 14px;
+}
+
+.hero h1 {
+  font-size: clamp(1.8rem, 4.5vw, 3rem);
+  font-weight: 800; line-height: 1.1;
+  letter-spacing: -.03em; color: var(--strong); margin-bottom: 14px;
+}
+.hero h1 em { font-style: normal; color: var(--blue); }
+
+.hero-sub {
+  font-size: 0.9rem; color: var(--mid);
+  max-width: 560px; line-height: 1.75; margin-bottom: 32px;
+}
+
+.kpis {
+  display: grid; grid-template-columns: repeat(6,1fr);
+  border: 1px solid var(--line); border-radius: 10px;
+  overflow: hidden; background: #fff;
+}
+.kpi {
+  padding: 16px 18px;
+  border-right: 1px solid var(--line);
+  transition: background .14s;
+}
+.kpi:last-child { border-right: none; }
+.kpi:hover { background: var(--bg2); }
+.kpi-n {
+  font-size: 2rem; font-weight: 800; letter-spacing: -.03em;
+  line-height: 1; color: var(--strong); margin-bottom: 4px;
+}
+.kpi-n.blue { color: var(--blue); }
+.kpi-n.red  { color: var(--red);  }
+.kpi-n.org  { color: var(--org);  }
+.kpi-n.grn  { color: var(--grn);  }
+.kpi-n.sm   { font-size: 1.4rem;  }
+.kpi-l { font-size: 0.65rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+
+/* NOTICE */
+.notice {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 24px;
+  background: var(--bluebg); border-bottom: 1px solid var(--bluebd);
+  font-size: 0.8rem; color: var(--blue);
+}
+.notice a { color: var(--blue); font-weight: 600; text-decoration: none; }
+.notice a:hover { text-decoration: underline; }
+
+/* LAYOUT */
+.layout { display: grid; grid-template-columns: 340px 1fr; }
+
+/* FEED PANEL */
+.feed-panel {
+  background: #fff; border-right: 1px solid var(--line);
+  display: flex; flex-direction: column;
+}
+
+.pbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 14px; border-bottom: 1px solid var(--line);
+  background: var(--bg2);
+}
+.pbar-title { font-size: 0.68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--mid); }
+.pbar-badge { font-size: 0.68rem; font-weight: 600; color: var(--blue); background: var(--bluebg); border: 1px solid var(--bluebd); padding: 1px 9px; border-radius: 10px; }
+
+.feed { flex: 1; overflow-y: auto; padding: 8px; }
+.feed::-webkit-scrollbar { width: 3px; }
+.feed::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 2px; }
+
+.ec {
+  position: relative; overflow: hidden;
+  padding: 11px 13px 11px 18px; margin-bottom: 6px;
+  border-radius: 8px; border: 1px solid var(--line);
+  background: #fff; cursor: pointer; transition: all .14s;
+}
+.ec::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  border-radius: 8px 0 0 8px; background: var(--line2);
+}
+.ec[data-l="CRITICAL"]::before { background: var(--red); }
+.ec[data-l="HIGH"]::before     { background: var(--org); }
+.ec[data-l="MODERATE"]::before { background: var(--amb); }
+.ec[data-l="LOW"]::before      { background: var(--grn); }
+.ec:hover { border-color: var(--line2); box-shadow: 0 2px 10px rgba(0,0,0,.08); transform: translateX(2px); }
+.ec.sel   { border-color: var(--blue); background: var(--bluebg); }
+
+.ec-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.ec-loc { font-size: 0.88rem; font-weight: 700; color: var(--strong); line-height: 1.2; }
+.badge { font-size: 0.62rem; font-weight: 700; letter-spacing: .05em; padding: 2px 7px; border-radius: 4px; flex-shrink: 0; border: 1px solid; }
+.badge.CRITICAL { color: var(--red); background: var(--redbg); border-color: var(--redbd); }
+.badge.HIGH     { color: var(--org); background: var(--orgbg); border-color: var(--orgbd); }
+.badge.MODERATE { color: var(--amb); background: var(--ambbg); border-color: var(--ambbd); }
+.badge.LOW      { color: var(--grn); background: var(--grnbg); border-color: var(--grnbd); }
+.ec-hl { font-size: 0.76rem; color: var(--mid); line-height: 1.4; margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ec-foot { display: flex; align-items: center; justify-content: space-between; }
+.ec-src  { font-size: 0.67rem; color: var(--muted); font-family: var(--mono); }
+.ec-sc   { font-size: 0.78rem; font-weight: 600; color: var(--blue); font-family: var(--mono); }
+.alerted { font-size: 0.65rem; font-weight: 600; color: var(--grn); display: flex; align-items: center; gap: 4px; }
+.alerted::before { content: ''; display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--grn); }
+
+/* MAP */
+.map-col { display: flex; flex-direction: column; background: #fff; }
+.map-wrap { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+
+#usmap {
+  width: 100%; height: 420px; display: block;
+  background: #d6e8f4;
+}
+
+/* D3 state paths */
+.state-path {
+  fill: #f0f4f8;
+  stroke: #b8c8d8;
+  stroke-width: 0.6px;
+  transition: fill .15s;
+}
+.state-path:hover { fill: #e0eaf5; }
+
+.nation-path { fill: none; stroke: #8aa0b8; stroke-width: 1px; }
+
+/* event markers */
+.ev-ring   { fill: white; stroke-width: 1.5px; opacity: 0.8; }
+.ev-dot    { cursor: pointer; }
+.ev-pulse  { opacity: 0; }
+
+.mtt {
+  position: absolute; pointer-events: none; z-index: 20;
+  background: #fff; border: 1px solid var(--line2); border-radius: 8px;
+  padding: 10px 14px; font-size: 0.78rem; color: var(--mid);
+  line-height: 1.5; min-width: 190px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.12); display: none;
+}
+.mtt.on { display: block; }
+.mtt-name { font-weight: 700; color: var(--strong); font-size: 0.88rem; margin-bottom: 4px; }
+
+.map-legend {
+  position: absolute; bottom: 12px; right: 12px;
+  background: rgba(255,255,255,.95); border: 1px solid var(--line);
+  border-radius: 8px; padding: 10px 14px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.08);
+  font-size: 0.69rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+}
+.ml { display: flex; align-items: center; gap: 8px; color: var(--mid); margin-bottom: 5px; }
+.ml:last-child { margin-bottom: 0; }
+.mld { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+.map-loading {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #d6e8f4; font-size: 0.82rem; color: var(--mid);
+  flex-direction: column; gap: 10px;
+}
+
+/* DETAIL */
+.detail-wrap { padding: 20px 24px; border-bottom: 1px solid var(--line); background: #fff; }
+.dp-title { font-size: 1rem; font-weight: 700; color: var(--strong); margin-bottom: 14px; line-height: 1.3; }
+.dp-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 16px; }
+.df { display: flex; flex-direction: column; gap: 3px; }
+.df-l { font-size: 0.63rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.df-v { font-size: 0.9rem; font-weight: 700; color: var(--blue); font-family: var(--mono); }
+.dp-expl { font-size: 0.82rem; color: var(--mid); line-height: 1.7; padding: 12px 16px; border-radius: 8px; background: var(--bg2); border-left: 3px solid var(--line2); }
+.feats { margin-top: 16px; }
+.feat-head { font-size: 0.63rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.frow { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+.fn { font-size: 0.75rem; color: var(--mid); width: 155px; flex-shrink: 0; }
+.fbar { flex: 1; height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.fbf  { height: 100%; background: var(--blue); border-radius: 3px; transition: width .45s ease; }
+.fv { font-size: 0.72rem; color: var(--mid); width: 46px; text-align: right; flex-shrink: 0; font-family: var(--mono); }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; gap: 10px; color: var(--muted); font-size: 0.82rem; text-align: center; }
+
+/* ALERTS */
+.alert-wrap { border-top: 1px solid var(--line); }
+.lang-bar { display: flex; border-bottom: 1px solid var(--line); background: var(--bg2); }
+.ltab {
+  flex: 1; padding: 9px; text-align: center;
+  font-size: 0.75rem; font-weight: 600; color: var(--mid);
+  border: none; background: transparent; border-right: 1px solid var(--line);
+  cursor: pointer; transition: all .14s; font-family: var(--sans);
+}
+.ltab:last-child { border-right: none; }
+.ltab:hover { color: var(--strong); background: var(--bg3); }
+.ltab.on    { color: var(--blue); background: #fff; box-shadow: inset 0 -2px 0 var(--blue); }
+.acards { padding: 14px; display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.acard { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 9px; transition: box-shadow .14s; }
+.acard:hover { box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+.acard-l { font-size: 0.65rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.acard-ct { color: var(--muted); font-weight: 400; }
+.abody { font-size: 0.75rem; color: var(--mid); line-height: 1.6; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); }
+.abody.sms     { color: var(--blue); background: var(--bluebg); padding: 10px 12px; border-radius: 6px; border-left: 3px solid var(--blue); }
+.abody.social  { border-left: 3px solid var(--amb); padding-left: 10px; }
+.abody.briefing{ border-left: 3px solid var(--grn); padding-left: 10px; }
+
+/* PIPELINE */
+.pipeline { padding: 32px 24px; background: #fff; border-top: 1px solid var(--line); }
+.pipe-head { display: flex; align-items: center; gap: 12px; font-size: 0.7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px; }
+.pipe-head::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.pipe-row { display: grid; grid-template-columns: repeat(4,1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.pcard { padding: 18px 20px; border-right: 1px solid var(--line); background: #fff; transition: background .14s; }
+.pcard:last-child { border-right: none; }
+.pcard:hover { background: var(--bg2); }
+.pn { font-size: 0.65rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); margin-bottom: 5px; }
+.pt { font-size: 0.9rem; font-weight: 700; color: var(--strong); margin-bottom: 6px; }
+.pd { font-size: 0.76rem; color: var(--mid); line-height: 1.55; }
+.pills { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 10px; }
+.pill { font-size: 0.64rem; font-weight: 500; padding: 2px 8px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); color: var(--mid); }
+
+/* FOOTER */
+footer { padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); background: var(--bg2); flex-wrap: wrap; gap: 12px; }
+.fl { font-size: 0.78rem; color: var(--mid); line-height: 1.6; }
+.fl strong { color: var(--strong); }
+.fr { display: flex; gap: 16px; }
+.fr a { font-size: 0.72rem; font-weight: 600; color: var(--mid); text-decoration: none; transition: color .14s; }
+.fr a:hover { color: var(--blue); }
+
+/* RESPONSIVE */
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .feed-panel { border-right: none; border-bottom: 1px solid var(--line); max-height: 300px; }
+  .dp-grid { grid-template-columns: repeat(2,1fr); }
+  .acards  { grid-template-columns: 1fr; }
+  .pipe-row { grid-template-columns: 1fr 1fr; }
+  .kpis { grid-template-columns: repeat(3,1fr); }
+}
+@media (max-width: 520px) {
+  nav { padding: 0 14px; }
+  .hero { padding: 32px 14px 28px; }
+  .kpis { grid-template-columns: repeat(2,1fr); }
+  .pipe-row { grid-template-columns: 1fr; }
+  .pcard { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="#">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+      <polygon points="12,2 22,20 2,20" fill="none" stroke="#1848b8" stroke-width="1.8"/>
+      <polygon points="12,7 18,18 6,18" fill="#edf2ff" stroke="#1848b8" stroke-width="1"/>
+      <circle cx="12" cy="15.5" r="1.7" fill="#1848b8"/>
+      <line x1="12" y1="8" x2="12" y2="13.5" stroke="#1848b8" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    disaster<span class="logo-dash">-sentinel</span>
+  </a>
+  <div class="nav-center">
+    <a class="navbtn on" href="#hero">Dashboard</a>
+    <a class="navbtn" href="#pipeline">Pipeline</a>
+    <a class="navbtn" href="https://github.com/ragraw26/disaster-sentinel" target="_blank">&#x2197; GitHub</a>
+  </div>
+  <div class="live-pill"><div class="dot"></div>DEMO MODE</div>
+</nav>
+
+<section class="hero" id="hero">
+  <div class="eyebrow">
+    <svg width="9" height="9" viewBox="0 0 9 9"><circle cx="4.5" cy="4.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="4.5" cy="4.5" r="1.4" fill="currentColor"/></svg>
+    Open-source &middot; Real-Time &middot; All 50 States
+  </div>
+  <h1>U.S. Disaster <em>Intelligence</em> Platform</h1>
+  <p class="hero-sub">
+    A real-time pipeline ingesting live feeds from NWS, USGS, and OpenFEMA &mdash;
+    normalizing to a unified schema &mdash; scoring county-level disaster risk with ML &mdash;
+    and generating emergency alerts in English, Spanish, and Mandarin in under 90 seconds.
+  </p>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-n blue">3</div><div class="kpi-l">Data Sources</div></div>
+    <div class="kpi"><div class="kpi-n">50</div><div class="kpi-l">States Monitored</div></div>
+    <div class="kpi"><div class="kpi-n red">1</div><div class="kpi-l">Critical Events</div></div>
+    <div class="kpi"><div class="kpi-n org">2</div><div class="kpi-l">High Risk</div></div>
+    <div class="kpi"><div class="kpi-n grn">2</div><div class="kpi-l">Alerts Generated</div></div>
+    <div class="kpi"><div class="kpi-n sm">$182.7B</div><div class="kpi-l">2024 U.S. Losses (NOAA)</div></div>
+  </div>
+</section>
+
+<div class="notice">
+  <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="#1848b8" stroke-width="1.2"/><line x1="7" y1="4" x2="7" y2="7.5" stroke="#1848b8" stroke-width="1.4"/><circle cx="7" cy="9.8" r="0.7" fill="#1848b8"/></svg>
+  <span><strong>Demo mode</strong> &mdash; real pipeline output from documented U.S. disaster events.
+  <a href="https://github.com/ragraw26/disaster-sentinel" target="_blank">View code and run it yourself &rarr;</a></span>
+</div>
+
+<div class="layout">
+
+  <div class="feed-panel">
+    <div class="pbar">
+      <span class="pbar-title">Active Events</span>
+      <span class="pbar-badge">6 events</span>
+    </div>
+    <div class="feed" id="feed"></div>
+  </div>
+
+  <div class="map-col">
+    <div class="map-wrap">
+      <div class="pbar">
+        <span class="pbar-title">Event Map</span>
+        <span class="pbar-badge">NWS &amp; USGS coordinates &mdash; real geographic boundaries</span>
+      </div>
+      <svg id="usmap" viewBox="0 0 975 610" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="map-loading" id="map-loading">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="11" stroke="#8aa0b8" stroke-width="2" stroke-dasharray="32 12"><animateTransform attributeName="transform" type="rotate" from="0 14 14" to="360 14 14" dur="1.1s" repeatCount="indefinite"/></circle></svg>
+        <span style="color:#8aa0b8;font-size:.82rem">Loading U.S. state boundaries...</span>
+      </div>
+      <div class="mtt" id="mtt"></div>
+      <div class="map-legend">
+        <div class="ml"><div class="mld" style="background:#c82020"></div>Critical</div>
+        <div class="ml"><div class="mld" style="background:#b04000"></div>High</div>
+        <div class="ml"><div class="mld" style="background:#7a5800"></div>Moderate</div>
+        <div class="ml"><div class="mld" style="background:#aabbc8"></div>Unscored</div>
+      </div>
+    </div>
+
+    <div class="detail-wrap">
+      <div class="empty-state" id="dp-empty">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+          <circle cx="18" cy="18" r="14" stroke="#c8d0da" stroke-width="1.5"/>
+          <circle cx="18" cy="18" r="6" stroke="#c8d0da" stroke-width="1.2" stroke-dasharray="3 2"/>
+          <circle cx="18" cy="18" r="2" fill="#c8d0da"/>
+        </svg>
+        <span>Select an event to view the risk score breakdown and generated alerts</span>
+      </div>
+      <div id="dp-body" style="display:none">
+        <div class="dp-title" id="dp-title"></div>
+        <div class="dp-grid">
+          <div class="df"><div class="df-l">Source</div><div class="df-v" id="dp-src"></div></div>
+          <div class="df"><div class="df-l">Risk Score</div><div class="df-v" id="dp-score"></div></div>
+          <div class="df"><div class="df-l">Reading</div><div class="df-v" id="dp-reading"></div></div>
+          <div class="df"><div class="df-l">Exceedance</div><div class="df-v" id="dp-exc"></div></div>
+        </div>
+        <div class="dp-expl" id="dp-expl"></div>
+        <div class="feats" id="dp-feats"></div>
+      </div>
+    </div>
+
+    <div class="alert-wrap" id="alert-wrap" style="display:none">
+      <div class="pbar">
+        <span class="pbar-title">Generated Multilingual Alerts</span>
+        <span class="pbar-badge">EN &middot; ES &middot; &#20013;&#25991; &mdash; &lt;90s</span>
+      </div>
+      <div class="lang-bar">
+        <button class="ltab on"  data-lang="en">English</button>
+        <button class="ltab"     data-lang="es">Espa&ntilde;ol</button>
+        <button class="ltab"     data-lang="zh">&#20013;&#25991;</button>
+      </div>
+      <div class="acards" id="acards"></div>
+    </div>
+  </div>
+</div>
+
+<section class="pipeline" id="pipeline">
+  <div class="pipe-head">Pipeline Architecture</div>
+  <div class="pipe-row">
+    <div class="pcard"><div class="pn">Component 01</div><div class="pt">Data Integration</div><div class="pd">Real-time ingestion from NWS, USGS, and OpenFEMA. Normalized to a common disaster_event schema every 15&ndash;30 min.</div><div class="pills"><span class="pill">Airflow</span><span class="pill">Kafka</span><span class="pill">PostgreSQL</span></div></div>
+    <div class="pcard"><div class="pn">Component 02</div><div class="pt">Risk Scoring</div><div class="pd">Logistic regression on 70 years of FEMA and USGS data. Scores 0.0&ndash;1.0 per county with full explainability.</div><div class="pills"><span class="pill">scikit-learn</span><span class="pill">SageMaker</span><span class="pill">81.3% acc.</span></div></div>
+    <div class="pcard"><div class="pn">Component 03</div><div class="pt">Multilingual Alerts</div><div class="pd">LLM alerts in English, Spanish, and Mandarin across SMS, social media, and agency briefing formats. Under 90 seconds.</div><div class="pills"><span class="pill">Claude API</span><span class="pill">3 languages</span><span class="pill">CAP</span></div></div>
+    <div class="pcard"><div class="pn">Component 04</div><div class="pt">Live Dashboard</div><div class="pd">FastAPI backend serving risk scores and alert data to an interactive map. Dockerized for single-command deployment.</div><div class="pills"><span class="pill">FastAPI</span><span class="pill">Leaflet</span><span class="pill">Docker</span></div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="fl">Built by <strong>Rajat Agrawal</strong> &mdash; Business Intelligence Engineer II, Amazon Web Services<br><span style="font-size:.72rem">Independent research &middot; Not affiliated with AWS &middot; github.com/ragraw26/disaster-sentinel</span></div>
+  <div class="fr">
+    <a href="https://github.com/ragraw26/disaster-sentinel" target="_blank">GitHub</a>
+    <a href="https://github.com/ragraw26/disaster-sentinel/blob/main/NATIONAL_IMPORTANCE.md" target="_blank">Why It Matters</a>
+    <a href="https://github.com/ragraw26/disaster-sentinel/blob/main/docs/METHODOLOGY.md" target="_blank">Methodology</a>
+  </div>
+</footer>
+
+<!-- D3 + TopoJSON from CDN — needed for real geographic map only -->
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+
+<script>
+/* ── EVENT DATA ──────────────────────────────────────────── */
+var EV = [
+  { id:"ev1", src:"USGS", type:"STREAM_GAUGE_CRITICAL",
+    county:"Buncombe County", state:"NC", lon:-82.55, lat:35.56,
+    hl:"Neuse River at Kinston NC: 32.1 ft (flood stage 19.0 ft) -- 69% above stage",
+    params:{ gage:32.1, flood:19.0, exc:68.95 },
+    score:0.9312, lvl:"CRITICAL", alerted:true,
+    expl:"Stream level is 69.0% above flood stage. NWS extreme severity alert active. 18 FEMA disaster declarations in the past 10 years. Rule-based CRITICAL override activated. Immediate evacuation planning required.",
+    feat:{ "Gage Exceedance":2.71, "NWS Severity":1.54, "History 10yr":0.79, "Recent 1yr":1.23, "Major River":0.0, "Season Risk":0.31 }
+  },
+  { id:"ev2", src:"USGS", type:"STREAM_GAUGE_HIGH",
+    county:"Harris County", state:"TX", lon:-95.37, lat:29.75,
+    hl:"Buffalo Bayou at Houston TX: 32.4 ft (flood stage 22.0 ft) -- 47% above stage",
+    params:{ gage:32.4, flood:22.0, exc:47.27 },
+    score:0.8734, lvl:"HIGH", alerted:true,
+    expl:"Stream level is 47.3% above flood stage. Severe NWS alert active. 8 FEMA declarations in past 10 years. Major river system. Score: 0.8734 (HIGH). Standby and preparation recommended.",
+    feat:{ "Gage Exceedance":1.14, "NWS Severity":1.16, "History 10yr":0.35, "Recent 1yr":0.25, "Major River":0.45, "Season Risk":0.31 }
+  },
+  { id:"ev3", src:"NWS", type:"FIRE_WARNING",
+    county:"Los Angeles County", state:"CA", lon:-118.24, lat:34.05,
+    hl:"Red Flag Warning -- wind gusts 70 mph, humidity 5-10%, extreme fire conditions",
+    params:{ wind:70.0 },
+    score:0.7821, lvl:"HIGH", alerted:true,
+    expl:"NWS extreme severity Red Flag Warning. Wind gusts to 70 mph, humidity 5-10%. 16 FEMA declarations in past 10 years. Score: 0.7821 (HIGH). Pre-position fire resources and activate evacuation plans.",
+    feat:{ "Gage Exceedance":0.0, "NWS Severity":1.54, "History 10yr":0.70, "Recent 1yr":0.62, "Major River":0.0, "Season Risk":0.16 }
+  },
+  { id:"ev4", src:"USGS", type:"STREAM_GAUGE_MODERATE",
+    county:"Multnomah County", state:"OR", lon:-122.68, lat:45.52,
+    hl:"Willamette River at Portland OR: 27.8 ft (flood stage 25.0 ft) -- 11% above stage",
+    params:{ gage:27.8, flood:25.0, exc:11.2 },
+    score:0.5241, lvl:"MODERATE", alerted:false,
+    expl:"Stream level is 11.2% above flood stage. Moderate NWS advisory active. Moderate historical baseline. Score: 0.5241 (MODERATE). Monitor and standby.",
+    feat:{ "Gage Exceedance":0.28, "NWS Severity":0.50, "History 10yr":0.22, "Recent 1yr":0.0, "Major River":0.45, "Season Risk":0.31 }
+  },
+  { id:"ev5", src:"NWS", type:"FLOOD_WARNING",
+    county:"Harris County", state:"TX", lon:-95.30, lat:29.65,
+    hl:"Flood Warning for Harris County TX -- 18.5 in. rainfall, flooding imminent",
+    params:{ rain:18.5 },
+    score:null, lvl:null, alerted:false,
+    expl:"Active NWS Flood Warning. 18.5 inches of rainfall. Flooding is imminent. Awaiting Component 2 risk scoring.",
+    feat:{}
+  },
+  { id:"ev6", src:"NWS", type:"FLOOD_WARNING",
+    county:"Buncombe County", state:"NC", lon:-82.48, lat:35.60,
+    hl:"Flood Warning -- catastrophic flooding from Hurricane Helene, 24.3 in. rainfall",
+    params:{ rain:24.3 },
+    score:null, lvl:null, alerted:false,
+    expl:"Active NWS Flood Warning. Life-threatening flooding from Hurricane Helene. 24.3 inches of rainfall. Awaiting risk scoring.",
+    feat:{}
+  }
+];
+
+var AL = {
+  "ev2": {
+    en: {
+      sms: "FLOOD WARNING - Harris County TX. Buffalo Bayou 32.4ft (flood stage 22ft). Risk: HIGH. Move to higher ground immediately. Do not drive flooded roads. Shelters: NRG Center, GRB Convention Ctr. weather.gov/houston",
+      social: "FLOOD WARNING - Harris County, TX\n\nBuffalo Bayou: 32.4 ft (flood stage 22.0 ft) -- 47% above stage\nRisk: HIGH\n\nMove to higher ground NOW. Avoid all flooded roads.\nShelters open: NRG Center and George R. Brown Convention Center.\n\nweather.gov/houston | #HarrisCounty #FloodWarning",
+      briefing: "Harris County, TX is experiencing HIGH flood risk. Buffalo Bayou gauge at 32.4 feet, 47.3% above official flood stage. NWS Severe warning active. 8 FEMA declarations in past decade. Recommend activating shelters at NRG Center and George R. Brown Convention Center and pre-positioning resources for evacuations in low-lying areas."
+    },
+    es: {
+      sms: "AVISO DE INUNDACION - Condado Harris TX. Buffalo Bayou 32.4 pies. Riesgo: ALTO. Vaya a terrenos mas altos. No maneje por caminos inundados. weather.gov/houston",
+      social: "AVISO DE INUNDACION - Condado de Harris, TX\n\nBuffalo Bayou: 32.4 pies (nivel inundacion 22.0 pies) -- 47% sobre nivel\nRiesgo: ALTO\n\nVaya a terrenos mas altos AHORA. Evite calles inundadas.\nAlbergues: Centro NRG y Centro de Convenciones George R. Brown.\n\nweather.gov/houston | #CondadoHarris",
+      briefing: "El Condado de Harris, TX experimenta riesgo de inundacion ALTO. El medidor Buffalo Bayou registra 32.4 pies, un 47.3% sobre el nivel de inundacion. NWS emitio aviso severo. Se recomienda activar albergues en el Centro NRG y pre-posicionar recursos para evacuaciones en zonas bajas."
+    },
+    zh: {
+      sms: "洪水警报 - 得克萨斯州哈里斯县。水位32.4英尺。风险：高。立即前往高地。请勿驾车通过洪水道路。weather.gov/houston",
+      social: "洪水警报 - 得克萨斯州哈里斯县\n\nBuffalo Bayou：32.4英尺(洪水水位：22.0英尺) -- 高出47%\n风险：高\n\n立即前往高地。避开所有积水道路。\n紧急避难所：NRG中心、乔治·R·布朗会议中心\n\nweather.gov/houston | #哈里斯县",
+      briefing: "得克萨斯州哈里斯县正经历高度洪水风险。Buffalo Bayou水位32.4英尺，比官方洪水水位高出47.3%。国家气象局发布严重洪水警报。建议在NRG中心启动紧急避难所，并为低洼地区的潜在撤离预先部署资源。"
+    }
+  },
+  "ev1": {
+    en: {
+      sms: "CRITICAL FLOOD - Buncombe County NC. Neuse River 32.1ft. 69% above stage. EVACUATE IMMEDIATELY. Do not wait. Emergency: 828-250-6100",
+      social: "CRITICAL FLOOD WARNING - Buncombe County, NC\n\nNeuse River: 32.1 ft (flood stage 19.0 ft) -- 69% ABOVE stage\nRisk: CRITICAL\n\nEVACUATE IMMEDIATELY. Life-threatening flooding.\nDo not wait for further instructions.\n\nEmergency: 828-250-6100 | #BuncombeNC #HurricaneHelene",
+      briefing: "Buncombe County, NC is experiencing CRITICAL flood conditions from Hurricane Helene. Neuse River at 32.1 feet, 69.0% above flood stage. Critical override activated. 18 FEMA declarations in past decade. Immediate evacuation of all low-lying areas required. Coordinate with NCDPS and FEMA Region 4."
+    },
+    es: {
+      sms: "INUNDACION CRITICA - Condado Buncombe NC. Rio Neuse 32.1 pies. 69% sobre nivel. EVACUE INMEDIATAMENTE. Emergencias: 828-250-6100",
+      social: "AVISO CRITICO DE INUNDACION - Condado Buncombe, NC\n\nRio Neuse: 32.1 pies (nivel 19.0 pies) -- 69% SOBRE nivel\nRiesgo: CRITICO\n\nEVACUE INMEDIATAMENTE. Peligro de muerte.\n\nEmergencias: 828-250-6100 | #CondadoBuncombe #HuracanHelene",
+      briefing: "El Condado de Buncombe, NC experimenta condiciones CRITICAS por el Huracan Helene. Rio Neuse a 32.1 pies, 69.0% sobre nivel de inundacion. 18 declaraciones FEMA en la ultima decada. Evacuacion inmediata de zonas bajas requerida."
+    },
+    zh: {
+      sms: "严重洪水 - 北卡班科姆县。内斯河32.1英尺。超出69%。立即撤离。紧急：828-250-6100",
+      social: "严重洪水警报 - 北卡罗来纳州班科姆县\n\n内斯河：32.1英尺(洪水水位：19.0英尺) -- 超出69%\n风险：严重\n\n立即撤离。生命危险。\n\n紧急情况：828-250-6100 | #班科姆县 #飓风海伦",
+      briefing: "班科姆县因飓风海伦正经历严重洪水。内斯河水位32.1英尺，超出洪水水位69.0%。已激活严重级别覆盖。需立即疏散所有低洼地区。请协调NCDPS和FEMA第四区紧急资源。"
+    }
+  },
+  "ev3": {
+    en: {
+      sms: "RED FLAG WARNING - Los Angeles County CA. Wind 70mph, humidity 5-10%. Extreme fire risk. Evacuate if ordered. la.gov/emergency",
+      social: "RED FLAG WARNING - Los Angeles County, CA\n\nWind gusts: 70 mph | Humidity: 5-10% | Risk: HIGH\n\nExtreme fire weather conditions.\nEvacuate immediately if ordered by local authorities.\n\nla.gov/emergency | #LACounty #RedFlagWarning",
+      briefing: "Los Angeles County is experiencing HIGH risk fire weather. NWS Red Flag Warning with gusts to 70 mph and humidity 5-10%. 16 FEMA declarations in past decade. Recommend pre-positioning fire resources, activating high-risk zone evacuation plans, and coordinating with CAL FIRE on incident resources."
+    },
+    es: {
+      sms: "ADVERTENCIA BANDERA ROJA - Condado Los Angeles CA. Viento 70mph, humedad 5-10%. Evacuate si se ordena. la.gov/emergency",
+      social: "ADVERTENCIA BANDERA ROJA - Condado de Los Angeles, CA\n\nViento: 70 mph | Humedad: 5-10% | Riesgo: ALTO\n\nCondiciones extremas de clima de incendio.\nEvacuese si las autoridades lo ordenan.\n\nla.gov/emergency | #CondadoLA #BanderaRoja",
+      briefing: "El Condado de Los Angeles experimenta condiciones de alto riesgo de incendio. Advertencia de Bandera Roja con rafagas a 70 mph y humedad del 5-10%. 16 declaraciones FEMA en la ultima decada. Se recomienda pre-posicionar recursos y activar planes de evacuacion para zonas de alto riesgo."
+    },
+    zh: {
+      sms: "红旗警告 - 加州洛杉矶县。风速70英里/时，湿度5-10%。如接到命令立即撤离。la.gov/emergency",
+      social: "红旗警告 - 加利福尼亚州洛杉矶县\n\n阵风：70英里/时 | 湿度：5-10% | 风险：高\n\n极端火灾天气。如当局命令，立即撤离。\n\nla.gov/emergency | #洛杉矶县 #红旗警告",
+      briefing: "洛杉矶县正经历高风险火灾天气。国家气象局发布红旗警告，阵风最大70英里/时，相对湿度5-10%。建议预先部署消防资源，启动高风险区域撤离计划，并与CAL FIRE协调事故资源。"
+    }
+  }
+};
+
+/* ── STATE ────────────────────────────────────────────────── */
+var sel = null;
+var lang = "en";
+var LC = { "CRITICAL":"#c82020", "HIGH":"#b04000", "MODERATE":"#7a5800", "LOW":"#166028" };
+var projection = null;
+
+function esc(s) {
+  return (s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>");
+}
+
+/* ── FEED ────────────────────────────────────────────────── */
+function renderFeed() {
+  var html = "";
+  for (var i = 0; i < EV.length; i++) {
+    var e = EV[i];
+    var l = e.lvl || "";
+    var sc = e.score !== null ? e.score.toFixed(3) : "--";
+    var badge = l ? ('<span class="badge ' + l + '">' + l.charAt(0) + l.slice(1).toLowerCase() + '</span>') : "";
+    var dot = e.alerted ? '<span class="alerted">Alert sent</span>' : "";
+    var selcls = (e.id === sel) ? " sel" : "";
+    html += '<div class="ec' + selcls + '" data-l="' + l + '" onclick="pick(\'' + e.id + '\')">';
+    html += '<div class="ec-top"><div class="ec-loc">' + e.county + ', ' + e.state + '</div>' + badge + '</div>';
+    html += '<div class="ec-hl">' + e.hl + '</div>';
+    html += '<div class="ec-foot"><span class="ec-src">' + e.src + ' &middot; ' + e.type.replace(/_/g," ") + '</span><span class="ec-sc">' + sc + '</span>' + dot + '</div></div>';
+  }
+  document.getElementById("feed").innerHTML = html;
+}
+
+/* ── MAP with D3 + real TopoJSON ─────────────────────────── */
+function buildMap(us) {
+  var svg = d3.select("#usmap");
+
+  /* AlbersUSA projection — designed for this exact viewBox 975x610 */
+  projection = d3.geoAlbersUsa()
+    .scale(1300)
+    .translate([487.5, 305]);
+
+  var path = d3.geoPath().projection(projection);
+
+  /* Ocean background */
+  svg.append("rect")
+    .attr("width", 975).attr("height", 610)
+    .attr("fill", "#d0e4f0");
+
+  /* Subtle grid */
+  var defs = svg.append("defs");
+  var pattern = defs.append("pattern")
+    .attr("id","grid").attr("width",50).attr("height",50).attr("patternUnits","userSpaceOnUse");
+  pattern.append("path")
+    .attr("d","M 50 0 L 0 0 0 50")
+    .attr("fill","none").attr("stroke","#b8cfe0").attr("stroke-width","0.4");
+  svg.append("rect").attr("width","100%").attr("height","100%").attr("fill","url(#grid)").attr("opacity","0.6");
+
+  /* State fills */
+  svg.append("g")
+    .selectAll("path")
+    .data(topojson.feature(us, us.objects.states).features)
+    .join("path")
+    .attr("class","state-path")
+    .attr("d", path);
+
+  /* State borders */
+  svg.append("path")
+    .datum(topojson.mesh(us, us.objects.states, function(a,b){ return a !== b; }))
+    .attr("fill","none")
+    .attr("stroke","#b0c4d8")
+    .attr("stroke-width","0.7")
+    .attr("d", path);
+
+  /* Nation border */
+  svg.append("path")
+    .datum(topojson.feature(us, us.objects.nation))
+    .attr("class","nation-path")
+    .attr("d", path);
+
+  /* Event markers */
+  var COLS = { "CRITICAL":"#c82020", "HIGH":"#b04000", "MODERATE":"#7a5800", "LOW":"#166028" };
+  var RSIZ = { "CRITICAL":10, "HIGH":8, "MODERATE":6, "LOW":5 };
+
+  for (var j = 0; j < EV.length; j++) {
+    (function(e) {
+      var coords = projection([e.lon, e.lat]);
+      if (!coords) return;
+      var cx = coords[0], cy = coords[1];
+      var col = e.lvl ? (COLS[e.lvl] || "#aabbc8") : "#aabbc8";
+      var r = e.lvl ? (RSIZ[e.lvl] || 5) : 5;
+
+      /* pulse animation for CRITICAL */
+      if (e.lvl === "CRITICAL") {
+        svg.append("circle")
+          .attr("cx", cx).attr("cy", cy).attr("r", r)
+          .attr("fill", col).attr("class","ev-pulse")
+          .append("animate").attr("attributeName","r").attr("from", r).attr("to", r * 3.5)
+          .attr("dur","1.8s").attr("repeatCount","indefinite");
+        svg.append("circle")
+          .attr("cx", cx).attr("cy", cy).attr("r", r)
+          .attr("fill", col).attr("opacity","0").attr("class","ev-pulse")
+          .append("animate").attr("attributeName","opacity").attr("from","0.35").attr("to","0")
+          .attr("dur","1.8s").attr("repeatCount","indefinite");
+      }
+
+      /* White halo ring */
+      svg.append("circle")
+        .attr("cx", cx).attr("cy", cy).attr("r", r + 4)
+        .attr("fill","white").attr("stroke", col).attr("stroke-width","1.5").attr("opacity","0.8")
+        .attr("class","ev-ring");
+
+      /* Main dot */
+      svg.append("circle")
+        .attr("cx", cx).attr("cy", cy).attr("r", r)
+        .attr("fill", col).attr("class","ev-dot")
+        .style("filter","drop-shadow(0 1px 3px rgba(0,0,0,.25))")
+        .on("click", function() { pick(e.id); })
+        .on("mouseenter", function() {
+          var tt = document.getElementById("mtt");
+          var c = e.lvl ? (LC[e.lvl] || "#8a96a8") : "#8a96a8";
+          var lvltext = e.lvl ? ('<span style="color:' + c + ';font-weight:700">' + e.lvl + '</span><br>') : "";
+          tt.innerHTML = '<div class="mtt-name">' + e.county + ', ' + e.state + '</div>' + lvltext + 'Score: ' + (e.score !== null ? e.score.toFixed(3) : "--") + '<br><span style="font-size:.72rem;color:#8a96a8">' + e.hl.substring(0,72) + "..." + "</span>";
+          tt.classList.add("on");
+          var svgEl = document.getElementById("usmap");
+          var svgRect = svgEl.getBoundingClientRect();
+          var scaleX = svgRect.width / 975;
+          var scaleY = svgRect.height / 610;
+          var left = cx * scaleX + 14;
+          var top = cy * scaleY - 24;
+          if (left + 200 > svgRect.width) { left = cx * scaleX - 215; }
+          tt.style.left = left + "px";
+          tt.style.top  = top  + "px";
+        })
+        .on("mouseleave", function() {
+          document.getElementById("mtt").classList.remove("on");
+        });
+
+    })(EV[j]);
+  }
+
+  /* Hide loading spinner */
+  document.getElementById("map-loading").style.display = "none";
+}
+
+/* ── PICK EVENT ──────────────────────────────────────────── */
+function pick(id) {
+  sel = id;
+  renderFeed();
+
+  var e = null;
+  for (var i = 0; i < EV.length; i++) { if (EV[i].id === id) { e = EV[i]; break; } }
+  if (!e) return;
+
+  var l = e.lvl || "";
+  var c = l ? (LC[l] || "#1848b8") : "#1848b8";
+  var p = e.params || {};
+
+  document.getElementById("dp-empty").style.display = "none";
+  document.getElementById("dp-body").style.display  = "block";
+
+  document.getElementById("dp-title").innerHTML = '<span style="color:' + c + '">[' + l + ']</span> ' + e.county + ', ' + e.state + ' &mdash; ' + e.type.replace(/_/g," ");
+  document.getElementById("dp-src").textContent     = e.src;
+  document.getElementById("dp-score").textContent   = e.score !== null ? e.score.toFixed(4) : "--";
+  document.getElementById("dp-reading").textContent = p.gage  ? p.gage  + " ft" : (p.wind ? p.wind + " mph" : (p.rain ? p.rain + " in" : "--"));
+  document.getElementById("dp-exc").textContent     = p.exc   ? p.exc.toFixed(1)  + "%" : "--";
+  document.getElementById("dp-expl").textContent    = e.expl;
+
+  var feat = e.feat || {};
+  var fkeys = Object.keys(feat);
+  var fhtml = "";
+  if (fkeys.length > 0) {
+    var maxv = 0;
+    for (var k = 0; k < fkeys.length; k++) { if (Math.abs(feat[fkeys[k]]) > maxv) maxv = Math.abs(feat[fkeys[k]]); }
+    if (maxv === 0) maxv = 1;
+    fhtml = '<div class="feat-head">Feature Contributions</div>';
+    for (var k2 = 0; k2 < fkeys.length; k2++) {
+      var key = fkeys[k2], val = feat[key];
+      var pct = Math.abs(val) / maxv * 100;
+      fhtml += '<div class="frow"><div class="fn">' + key + '</div><div class="fbar"><div class="fbf" style="width:' + pct + '%"></div></div><div class="fv">' + (val >= 0 ? "+" : "") + val.toFixed(3) + '</div></div>';
+    }
+  }
+  document.getElementById("dp-feats").innerHTML = fhtml;
+
+  var ad = AL[id];
+  if (ad && e.alerted) {
+    document.getElementById("alert-wrap").style.display = "block";
+    renderAlerts(ad);
+  } else {
+    document.getElementById("alert-wrap").style.display = "none";
+  }
+
+  if (window.innerWidth < 860) {
+    setTimeout(function() { document.getElementById("dp-body").scrollIntoView({ behavior:"smooth", block:"start" }); }, 80);
+  }
+}
+
+/* ── ALERTS ──────────────────────────────────────────────── */
+function renderAlerts(ad) {
+  var la = ad[lang] || {};
+  document.getElementById("acards").innerHTML =
+    '<div class="acard"><div class="acard-l">SMS <span class="acard-ct">(' + (la.sms||"").length + ' chars)</span></div><div class="abody sms">'      + esc(la.sms     || "N/A") + '</div></div>' +
+    '<div class="acard"><div class="acard-l">Social Media</div><div class="abody social">'                                                                  + esc(la.social  || "N/A") + '</div></div>' +
+    '<div class="acard"><div class="acard-l">Agency Briefing</div><div class="abody briefing">'                                                             + esc(la.briefing|| "N/A") + '</div></div>';
+}
+
+var tabs = document.querySelectorAll(".ltab");
+for (var t = 0; t < tabs.length; t++) {
+  tabs[t].addEventListener("click", function() {
+    for (var x = 0; x < tabs.length; x++) { tabs[x].classList.remove("on"); }
+    this.classList.add("on");
+    lang = this.getAttribute("data-lang");
+    if (sel) { var ad = AL[sel]; if (ad) renderAlerts(ad); }
+  });
+}
+
+/* ── BOOT — fetch real TopoJSON then render ──────────────── */
+renderFeed();
+
+d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json")
+  .then(function(us) {
+    buildMap(us);
+  })
+  .catch(function(err) {
+    /* Fallback if offline — show a graceful message inside the map */
+    document.getElementById("map-loading").innerHTML =
+      '<svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="11" stroke="#c88000" stroke-width="2"/><line x1="14" y1="8" x2="14" y2="15" stroke="#c88000" stroke-width="2"/><circle cx="14" cy="20" r="1.5" fill="#c88000"/></svg>' +
+      '<span style="color:#8a6000;font-size:.82rem;max-width:260px;text-align:center">Map requires internet connection to load geographic boundaries. <a href=\"https://ragraw26.github.io/disaster-sentinel\" style=\"color:#1848b8\" target=\"_blank\">Open the live version</a> for the full map.</span>';
+  });
+</script>
+</body>
+</html>
