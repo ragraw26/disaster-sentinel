@@ -59,9 +59,9 @@ nav {
 }
 
 .logo {
-  display: flex; align-items: center; gap: 9px;
+  display: flex; align-items: center; gap: 6px;
   font-size: 1rem; font-weight: 700;
-  color: var(--strong); text-decoration: none;
+  color: var(--strong); text-decoration: none; white-space: nowrap;
 }
 .logo-dash { color: var(--blue); }
 
@@ -335,11 +335,12 @@ footer { padding: 18px 24px; display: flex; align-items: center; justify-content
       <circle cx="12" cy="15.5" r="1.7" fill="#1848b8"/>
       <line x1="12" y1="8" x2="12" y2="13.5" stroke="#1848b8" stroke-width="1.6" stroke-linecap="round"/>
     </svg>
-    disaster<span class="logo-dash">-sentinel</span>
+    <span style="letter-spacing:-.01em">disaster<span class="logo-dash">-sentinel</span></span>
   </a>
   <div class="nav-center">
     <a class="navbtn on" href="#hero">Dashboard</a>
     <a class="navbtn" href="#pipeline">Pipeline</a>
+    <a class="navbtn" href="analytics.html">Analytics</a>
     <a class="navbtn" href="https://github.com/ragraw26/disaster-sentinel" target="_blank">&#x2197; GitHub</a>
   </div>
   <div class="live-pill"><div class="dot"></div>DEMO MODE</div>
