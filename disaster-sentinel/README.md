@@ -2,23 +2,23 @@
 
 **Real-Time Disaster Data Integration and Alert Pipeline**
 
-A working proof-of-concept for open-standards disaster data infrastructure — ingesting live data from official U.S. government sources, scoring county-level flood risk using machine learning, and generating multilingual public alerts automatically.
+A working proof-of-concept for open-standards disaster data infrastructure that ingests live data from official U.S. government sources, scores county-level flood risk using machine learning, and generates multilingual public alerts automatically.
 
-Built by [Rajat Agrawal](https://linkedin.com/in/rajatagrawal) as part of ongoing work on real-time data infrastructure for U.S. disaster response coordination.
+Built by [Rajat Agrawal](https://www.linkedin.com/in/ragraw26) as part of ongoing work on real-time data infrastructure for U.S. disaster response coordination.
 
 ---
 
 ## What This Does
 
-The United States loses an average of $149 billion annually to weather and climate disasters (NOAA, 2024). A large share of that cost is attributable not to the disasters themselves but to the fragmentation of how agencies respond — data sitting in disconnected systems, predictive models running on stale inputs, and public alerts reaching only English-speaking communities.
+The United States loses an average of $149 billion annually to weather and climate disasters (NOAA, 2024). A large share of that cost is attributable not to the disasters themselves but to the fragmentation of how agencies respond: data sitting in disconnected systems, predictive models running on stale inputs, and public alerts reaching only English-speaking communities.
 
 This pipeline directly addresses three specific, documented failures:
 
-**Failure 1 — Data Integration:** More than 70% of disaster management agencies maintain isolated datasets (NIST). During Hurricane Harvey (2017), real-time flood sensor data existed but could not be correlated with road closures or shelter capacity because the systems were not connected. This pipeline builds the normalization layer that connects them.
+**Failure 1, Data Integration:** More than 70% of disaster management agencies maintain isolated datasets (NIST). During Hurricane Harvey (2017), real-time flood sensor data existed but could not be correlated with road closures or shelter capacity because the systems were not connected. This pipeline builds the normalization layer that connects them.
 
-**Failure 2 — Predictive Accuracy:** During the 2020 California wildfires, fire behavior models underestimated spread because they were not receiving real-time environmental data. This pipeline connects predictive models to live NOAA and USGS feeds.
+**Failure 2, Predictive Accuracy:** During the 2020 California wildfires, fire behavior models underestimated spread because they were not receiving real-time environmental data. This pipeline connects predictive models to live NOAA and USGS feeds.
 
-**Failure 3 — Communication Equity:** In California, 44% of households speak a language other than English at home (U.S. Census Bureau). During the 2018 Camp Fire, evacuation orders reached many non-English-speaking residents only through word of mouth. This pipeline generates calibrated alerts in English, Spanish, and Mandarin within minutes of a threshold event.
+**Failure 3, Communication Equity:** In California, 44% of households speak a language other than English at home (U.S. Census Bureau). During the 2018 Camp Fire, evacuation orders reached many non-English-speaking residents only through word of mouth. This pipeline generates calibrated alerts in English, Spanish, and Mandarin within minutes of a threshold event.
 
 ---
 
@@ -83,13 +83,12 @@ disaster-sentinel/
 │   └── flood_risk_scorer.py          # Risk scoring model
 ├── alerts/
 │   └── alert_generator.py            # Multilingual alert generation
-├── notebooks/
-│   └── historical_analysis.ipynb     # FEMA + USGS correlation analysis
+├── api/
+│   └── main.py                       # REST API for events, scores and alerts
+├── dashboard/
+│   └── static/index.html             # Dashboard
 ├── tests/
-│   ├── test_schema_normalization.py  # Schema validation tests
-│   └── test_alert_generator.py       # Alert generation tests
-├── data/
-│   └── sample_outputs/               # Example normalized records + alerts
+│   └── test_schema_normalization.py  # Schema validation tests
 ├── docker-compose.yml                # Airflow + Postgres local setup
 └── requirements.txt
 ```
@@ -105,8 +104,8 @@ disaster-sentinel/
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/ragraw26/disaster-sentinel/disaster-sentinel.git
-cd disaster-sentinel
+git clone https://github.com/ragraw26/disaster-sentinel.git
+cd disaster-sentinel/disaster-sentinel
 ```
 
 ### 2. Set environment variables
@@ -129,10 +128,10 @@ In the Airflow UI, enable the following DAGs in order:
 3. `disaster_sentinel_ingest_fema`
 4. `disaster_sentinel_risk_and_alert`
 
-### 5. Run the historical analysis notebook
+### 5. Run the tests
 ```bash
 pip install -r requirements.txt
-jupyter notebook notebooks/historical_analysis.ipynb
+pytest tests/
 ```
 
 ---
@@ -203,7 +202,7 @@ This project directly addresses priorities established in:
 - **NSM-22** (April 2024): Federal coordination to protect critical infrastructure against all hazards
 - **EO 14028** (May 2021): Cybersecurity architecture for platforms handling federal agency data
 
-The U.S. lost $182.7 billion to climate disasters in 2024 alone (NOAA). This pipeline's open-standards architecture enables any state or county emergency management office to deploy it without vendor lock-in or high licensing costs — the primary barrier preventing smaller municipalities from accessing advanced disaster analytics.
+The U.S. lost $182.7 billion to climate disasters in 2024 alone (NOAA). This pipeline's open-standards architecture enables any state or county emergency management office to deploy it without vendor lock-in or high licensing costs, the primary barrier preventing smaller municipalities from accessing advanced disaster analytics.
 
 ---
 
@@ -215,7 +214,6 @@ The U.S. lost $182.7 billion to climate disasters in 2024 alone (NOAA). This pip
 - [x] OpenFEMA declaration ingestion DAG
 - [x] Flood risk scoring model (logistic regression)
 - [x] Multilingual alert generator (EN, ES, ZH)
-- [x] Historical analysis notebook
 - [ ] Kafka streaming layer for high-velocity ingestion
 - [ ] Integration with CAL FIRE sensor network
 - [ ] Wildfire spread trajectory model
@@ -238,7 +236,7 @@ The U.S. lost $182.7 billion to climate disasters in 2024 alone (NOAA). This pip
 ## Author
 
 **Rajat Agrawal**
-Business Intelligence Engineer II, Amazon Web Services
-[LinkedIn](https://linkedin.com/in/rajatagrawal) | [GitHub](https://github.com/ragraw26)
+Senior Data Engineer, Seattle
+[LinkedIn](https://www.linkedin.com/in/ragraw26) | [GitHub](https://github.com/ragraw26)
 
-*This project is independent personal research and is not affiliated with or endorsed by Amazon Web Services.*
+*This project is independent personal research and is not affiliated with or endorsed by Amazon.*
